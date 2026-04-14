@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>出价管理控制台</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f5;
+      --surface: #ffffff;
+      --border: #e0e0e0;
+      --text: #1a1a1a;
+      --text2: #666;
+      --text3: #999;
+      --primary: #1677ff;
+      --primary-bg: #e6f0ff;
+      --success: #52c41a;
+      --success-bg: #f6ffed;
+      --danger: #ff4d4f;
+      --danger-bg: #fff2f0;
+      --warning: #fa8c16;
+      --warning-bg: #fff7e6;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111;
+        --surface: #1e1e1e;
+        --border: #333;
+        --text: #f0f0f0;
+        --text2: #aaa;
+        --text3: #666;
+        --primary-bg: #1a2a40;
+        --success-bg: #162312;
+        --danger-bg: #2a1215;
+        --warning-bg: #2b1d11;
+      }
+    }
+
+    body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .login-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 32px 28px; width: 100%; max-width: 360px; }
+    .login-title { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+    .login-sub { color: var(--text2); font-size: 13px; margin-bottom: 24px; }
+
+    .app { max-width: 680px; margin: 0 auto; padding: 16px; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding: 14px 16px; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); }
+    .header-title { font-size: 17px; font-weight: 600; }
+    .header-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+    .card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 12px; overflow: hidden; }
+    .card-header { padding: 14px 16px 0; display: flex; align-items: center; justify-content: space-between; }
+    .card-title { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.04em; }
+    .card-body { padding: 12px 16px 16px; }
+
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 5px; }
+    .field input, .field textarea {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+      border-radius: var(--radius-sm); background: var(--bg); color: var(--text);
+      font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.2s;
+    }
+    .field input:focus, .field textarea:focus { border-color: var(--primary); }
+    .field input:disabled { opacity: 0.55; cursor: not-allowed; }
+    .field textarea { resize: vertical; font-family: monospace; font-size: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .logic-box { background: var(--primary-bg); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: var(--text2); margin-top: 12px; line-height: 2; }
+    .logic-box strong { color: var(--text); font-weight: 600; }
+
+    .sch-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .sch-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+    .sch-table th { font-size: 12px; color: var(--text2); font-weight: 500; padding: 6px 3px; text-align: center; border-bottom: 1px solid var(--border); }
+    .sch-table th:first-child { text-align: left; padding-left: 0; min-width: 56px; }
+    .sch-table td { padding: 5px 3px; text-align: center; vertical-align: top; }
+    .sch-table td:first-child { text-align: left; font-size: 13px; font-weight: 500; padding-left: 0; padding-top: 9px; white-space: nowrap; }
+    .sch-input { width: 46px; padding: 5px 3px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-size: 13px; text-align: center; outline: none; display: block; margin: 0 auto; }
+    .sch-input:focus { border-color: var(--primary); }
+    .budget-tag { font-size: 10px; color: var(--primary); margin-top: 2px; text-align: center; }
+    .sch-hint { font-size: 11px; color: var(--text3); margin-top: 8px; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; -webkit-tap-highlight-color: transparent; }
+    .btn:active { opacity: 0.7; transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-block { width: 100%; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-row .btn { flex: 1; min-width: 80px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .badge-success { background: var(--success-bg); color: var(--success); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+    .badge-warning { background: var(--warning-bg); color: var(--warning); }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .metric { background: var(--bg); border-radius: var(--radius-sm); padding: 10px; text-align: center; }
+    .metric-val { font-size: 18px; font-weight: 600; }
+    .metric-label { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+    .log-box { background: var(--bg); border-radius: var(--radius-sm); padding: 10px 12px; font-family: monospace; font-size: 11px; color: var(--text2); max-height: 180px; overflow-y: auto; line-height: 1.8; border: 1px solid var(--border); }
+
+    .toast-wrap { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 999; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+    .toast { padding: 10px 20px; border-radius: 20px; font-size: 13px; font-weight: 500; color: #fff; animation: toastIn 0.2s ease; white-space: nowrap; }
+    .toast-success { background: var(--success); }
+    .toast-error { background: var(--danger); }
+    .toast-info { background: var(--primary); }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .divider { height: 1px; background: var(--border); margin: 12px 0; }
+    .loading { text-align: center; padding: 40px; color: var(--text2); }
+    .readonly-tag { font-size: 11px; color: var(--text3); font-weight: 400; margin-left: 4px; text-transform: none; letter-spacing: 0; }
+    .section-sub { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+function getToken() { return localStorage.getItem('admin_token') || ''; }
+
+async function apiFetch(url, options = {}) {
+  const res = await fetch(url, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': getToken(), ...(options.headers || {}) },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || '请求失败');
+  return data;
+}
+
+let toastSetFn = null;
+function showToast(msg, type = 'info') {
+  if (toastSetFn) toastSetFn(prev => [...prev, { id: Date.now(), msg, type }]);
+}
+
+function ToastContainer() {
+  const [toasts, setToasts] = useState([]);
+  toastSetFn = setToasts;
+  useEffect(() => {
+    if (toasts.length === 0) return;
+    const t = setTimeout(() => setToasts(prev => prev.slice(1)), 2500);
+    return () => clearTimeout(t);
+  }, [toasts]);
+  return (
+    <div className="toast-wrap">
+      {toasts.map(t => <div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>)}
+    </div>
+  );
+}
+
+// ---- Login ----
+function Login({ onLogin }) {
+  const [pw, setPw] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function handleLogin() {
+    if (!pw) return;
+    setLoading(true);
+    try {
+      const data = await apiFetch('/api/login', {
+        method: 'POST',
+        body: JSON.stringify({ password: pw }),
+        headers: { 'x-admin-token': '' },
+      });
+      localStorage.setItem('admin_token', data.token);
+      onLogin();
+    } catch (e) {
+      showToast(e.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="login-wrap">
+      <div className="login-card">
+        <div className="login-title">出价管理控制台</div>
+        <div className="login-sub">桃园广告自动出价系统</div>
+        <div className="field">
+          <label>管理密码</label>
+          <input type="password" value={pw} onChange={e => setPw(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleLogin()} placeholder="请输入密码" autoFocus />
+        </div>
+        <button className="btn btn-primary btn-block" onClick={handleLogin} disabled={loading}>
+          {loading ? '登录中...' : '登录'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ---- 1. PM2 Card - 状态全中文 ----
+const STATUS_CN = {
+  online: '运行中', stopped: '已停止', stopping: '停止中',
+  launching: '启动中', errored: '异常', 'one-launch-status': '启动中',
+};
+
+function PM2Card({ onLog }) {
+  const [status, setStatus] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  async function fetchStatus() {
+    try { setStatus(await apiFetch('/api/pm2/status')); } catch(e) {}
+  }
+
+  useEffect(() => {
+    fetchStatus();
+    const t = setInterval(fetchStatus, 8000);
+    return () => clearInterval(t);
+  }, []);
+
+  async function handleAction(action) {
+    const labels = { start: '启动', stop: '停止', restart: '重启' };
+    setLoading(true);
+    try {
+      await apiFetch(`/api/pm2/${action}`, { method: 'POST' });
+      showToast(`${labels[action] || action}成功`, 'success');
+      onLog(`执行: pm2 ${action} bid`);
+      setTimeout(fetchStatus, 1500);
+    } catch(e) {
+      showToast(e.message, 'error');
+    } finally { setLoading(false); }
+  }
+
+  async function fetchLogs() {
+    try {
+      const data = await apiFetch('/api/pm2/logs');
+      onLog(data.logs, true);
+    } catch(e) { showToast('获取日志失败', 'error'); }
+  }
+
+  const raw = status ? (status.statusRaw || '') : null;
+  const isOnline = raw === 'online';
+  const isErrored = raw === 'errored';
+  const statusText = raw !== null ? (STATUS_CN[raw] || status.status || '未知') : '检测中';
+  const badgeClass = raw === null ? 'badge-warning' : isOnline ? 'badge-success' : 'badge-danger';
+
+  const uptime = status && status.uptime ? (() => {
+    const s = Math.floor((Date.now() - status.uptime) / 1000);
+    if (s < 60) return s + '秒';
+    if (s < 3600) return Math.floor(s/60) + '分钟';
+    if (s < 86400) return Math.floor(s/3600) + '小时';
+    return Math.floor(s/86400) + '天';
+  })() : '-';
+
+  return (
+    <div className="card">
+      <div className="card-header">
+        <div className="card-title">PM2 进程状态</div>
+        <span className={`badge ${badgeClass}`}>
+          <span className="badge-dot"></span>{statusText}
+        </span>
+      </div>
+      <div className="card-body">
+        {status && (
+          <div className="metrics">
+            <div className="metric"><div className="metric-val">{status.pid || '-'}</div><div className="metric-label">进程 PID</div></div>
+            <div className="metric"><div className="metric-val">{uptime}</div><div className="metric-label">运行时长</div></div>
+            <div className="metric"><div className="metric-val">{status.restarts || 0}</div><div className="metric-label">重启次数</div></div>
+            <div className="metric"><div className="metric-val">{status.memory || 0}M</div><div className="metric-label">内存占用</div></div>
+          </div>
+        )}
+        <div className="btn-row">
+          <button className="btn btn-success" onClick={() => handleAction('start')} disabled={loading}>启动</button>
+          <button className="btn" onClick={() => handleAction('restart')} disabled={loading}>重启</button>
+          <button className="btn btn-danger" onClick={() => handleAction('stop')} disabled={loading}>停止</button>
+          <button className="btn" onClick={fetchLogs}>查看日志</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- Config Card ----
+function ConfigCard({ onSaved }) {
+  const [config, setConfig] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    apiFetch('/api/config').then(d => setConfig(d.data)).catch(e => showToast('加载失败: ' + e.message, 'error'));
+  }, []);
+
+  function setField(key, val) { setConfig(prev => ({ ...prev, [key]: val })); }
+
+  function setSchedule(day, hour, val) {
+    setConfig(prev => ({
+      ...prev,
+      schedule: { ...prev.schedule, [day]: { ...prev.schedule[day], [`h${hour}`]: Number(val) } }
+    }));
+  }
+
+  async function handleSave() {
+    setSaving(true);
+    try {
+      await apiFetch('/api/config', { method: 'POST', body: JSON.stringify(config) });
+      showToast('配置已保存', 'success');
+      onSaved && onSaved();
+    } catch(e) { showToast('保存失败: ' + e.message, 'error'); }
+    finally { setSaving(false); }
+  }
+
+  async function handleSaveAndRestart() {
+    setSaving(true);
+    try {
+      await apiFetch('/api/config', { method: 'POST', body: JSON.stringify(config) });
+      await apiFetch('/api/pm2/restart', { method: 'POST' });
+      showToast('已保存并重启进程', 'success');
+    } catch(e) { showToast('操作失败: ' + e.message, 'error'); }
+    finally { setSaving(false); }
+  }
+
+  if (!config) return <div className="card"><div className="card-body loading">加载配置中...</div></div>;
+
+  const wd = (config.schedule || {}).weekday || {};
+  const sun = (config.schedule || {}).sunday || {};
+  // 3. 14~21时全覆盖
+  const HOURS = [14, 15, 16, 17, 18, 19, 20, 21];
+
+  return (
+    <>
+      {/* 2. 价格配置 + 阈值设置 + 逻辑说明 */}
+      <div className="card">
+        <div className="card-header"><div className="card-title">价格配置</div></div>
+        <div className="card-body">
+          <div className="section-sub">基础价格</div>
+          <div className="grid-3">
+            <div className="field">
+              <label>美团固定价（元）</label>
+              <input type="number" step="0.01" value={config.mtFixPrice || ''} onChange={e => setField('mtFixPrice', e.target.value)} />
+            </div>
+            <div className="field">
+              <label>大众固定价（元）</label>
+              <input type="number" step="0.01" value={config.dzFixPrice || ''} onChange={e => setField('dzFixPrice', e.target.value)} />
+            </div>
+            <div className="field">
+              <label>最低出价（元）</label>
+              <input type="number" step="0.01" value={config.lowestPrice || ''} onChange={e => setField('lowestPrice', e.target.value)} />
+            </div>
+          </div>
+
+          <div className="divider" />
+          <div className="section-sub">触发固定价的阈值</div>
+          <div className="grid-2">
+            <div className="field">
+              <label>美团竞价 ≥ 此值 → 使用美团固定价</label>
+              <input type="number" step="0.01" value={config.mtBidThreshold || '4'} onChange={e => setField('mtBidThreshold', e.target.value)} />
+            </div>
+            <div className="field">
+              <label>大众竞价 &gt; 此值 → 使用大众固定价</label>
+              <input type="number" step="0.01" value={config.dzBidThreshold || '5'} onChange={e => setField('dzBidThreshold', e.target.value)} />
+            </div>
+          </div>
+
+          <div className="logic-box">
+            <strong>出价逻辑（当前配置预览）</strong><br/>
+            14:00 后 — 大众固定用最低价 <strong>{config.lowestPrice}</strong> 元；美团竞价若 ≥ <strong>{config.mtBidThreshold || 4}</strong> 元则出 <strong>{config.mtFixPrice}</strong> 元，否则竞价 +0.11<br/>
+            14:00 前 — 美团固定用最低价 <strong>{config.lowestPrice}</strong> 元；大众竞价若 &gt; <strong>{config.dzBidThreshold || 5}</strong> 元则出 <strong>{config.dzFixPrice}</strong> 元，否则竞价 +0.11
+          </div>
+        </div>
+      </div>
+
+      {/* 3. 时间段预算 14~21 全覆盖 */}
+      <div className="card">
+        <div className="card-header"><div className="card-title">时间段预算（14 ~ 21时）</div></div>
+        <div className="card-body">
+          <div className="sch-wrap">
+            <table className="sch-table">
+              <thead>
+                <tr>
+                  <th>星期</th>
+                  {HOURS.map(h => <th key={h}>{h}时</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  { label: '周一~六', day: 'weekday', data: wd },
+                  { label: '周日', day: 'sunday', data: sun },
+                ].map(({ label, day, data }) => (
+                  <tr key={day}>
+                    <td>{label}</td>
+                    {HOURS.map(h => {
+                      const val = data[`h${h}`] !== undefined ? data[`h${h}`] : 0;
+                      return (
+                        <td key={h}>
+                          <input className="sch-input" type="number" min="0" max="99" value={val}
+                            onChange={e => setSchedule(day, h, e.target.value)} />
+                          {val > 0 && <div className="budget-tag">{val * 100}元</div>}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="sch-hint">填 0 = 该时段不出价 · 非零时自动显示预算金额（range × 100元）</div>
+        </div>
+      </div>
+
+      {/* Cron */}
+      <div className="card">
+        <div className="card-header"><div className="card-title">Cron 触发规则</div></div>
+        <div className="card-body">
+          <div className="field">
+            <label>Cron 表达式（修改后需重启进程生效）</label>
+            <input type="text" value={config.cronSchedule || ''} onChange={e => setField('cronSchedule', e.target.value)} />
+          </div>
+        </div>
+      </div>
+
+      {/* Cookie */}
+      <div className="card">
+        <div className="card-header"><div className="card-title">Cookie 配置</div></div>
+        <div className="card-body">
+          <div className="field">
+            <label>Cookie 字符串（定期更新，过期后出价失败）</label>
+            <textarea rows="4" value={config.cookie || ''} onChange={e => setField('cookie', e.target.value)} placeholder="粘贴完整 cookie..." />
+          </div>
+        </div>
+      </div>
+
+      {/* 4. 店铺参数只读 */}
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">店铺参数 <span className="readonly-tag">只读 · 如需修改请编辑服务器 config.json</span></div>
+        </div>
+        <div className="card-body">
+          <div className="grid-2">
+            {[
+              ['shopId', 'Shop ID'],
+              ['launchId', 'Launch ID'],
+              ['campaignId', 'Campaign ID'],
+              ['targetId', 'Target ID（大众）'],
+              ['mtTargetId', 'Target ID（美团）'],
+              ['pushToken', 'PushPlus Token'],
+            ].map(([key, label]) => (
+              <div className="field" key={key}>
+                <label>{label}</label>
+                <input value={config[key] || ''} disabled readOnly />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="btn-row" style={{marginBottom: 32}}>
+        <button className="btn btn-primary" onClick={handleSave} disabled={saving} style={{flex:1}}>
+          {saving ? '保存中...' : '保存配置'}
+        </button>
+        <button className="btn btn-success" onClick={handleSaveAndRestart} disabled={saving} style={{flex:1}}>
+          {saving ? '处理中...' : '保存并重启进程'}
+        </button>
+      </div>
+    </>
+  );
+}
+
+// ---- Log Panel ----
+function LogPanel({ logs }) {
+  const ref = useRef(null);
+  useEffect(() => { if (ref.current) ref.current.scrollTop = 0; }, [logs]);
+  if (!logs) return null;
+  return (
+    <div className="card" style={{marginBottom:12}}>
+      <div className="card-header"><div className="card-title">日志输出</div></div>
+      <div className="card-body">
+        <div className="log-box" ref={ref}>
+          {logs.split('\n').filter(Boolean).map((l, i) => (
+            <div key={i} style={{color: /error|失败|ERROR/i.test(l) ? 'var(--danger)' : /成功/.test(l) ? 'var(--success)' : undefined}}>{l}</div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- App ----
+function App() {
+  const [authed, setAuthed] = useState(!!localStorage.getItem('admin_token'));
+  const [logs, setLogs] = useState('');
+
+  function addLog(text, replace = false) {
+    if (replace) setLogs(text);
+    else setLogs(prev => `[${new Date().toLocaleTimeString('zh-CN')}] ${text}\n` + prev);
+  }
+
+  if (!authed) return <><Login onLogin={() => setAuthed(true)} /><ToastContainer /></>;
+
+  return (
+    <>
+      <div className="app">
+        <div className="header">
+          <div>
+            <div className="header-title">出价管理控制台</div>
+            <div className="header-sub">桃园广告自动出价系统</div>
+          </div>
+          <button className="btn" style={{fontSize:12, padding:'6px 12px'}}
+            onClick={() => { localStorage.removeItem('admin_token'); setAuthed(false); }}>
+            退出
+          </button>
+        </div>
+        <PM2Card onLog={addLog} />
+        {logs && <LogPanel logs={logs} />}
+        <ConfigCard onSaved={() => addLog('配置已保存')} />
+      </div>
+      <ToastContainer />
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

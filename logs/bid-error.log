@@ -1,0 +1,16 @@
+2026-04-14 16:55:00: Error: ENOENT: no such file or directory, open '/Users/chachen/Downloads/files/config.json'
+2026-04-14 16:55:00:     at Object.readFileSync (node:fs:453:20)
+2026-04-14 16:55:00:     at loadConfig (/Users/chachen/Downloads/files/bid.js:12:24)
+2026-04-14 16:55:00:     at startBid (/Users/chachen/Downloads/files/bid.js:37:18)
+2026-04-14 16:55:00:     at Task._execution (/Users/chachen/Downloads/files/bid.js:23:5)
+2026-04-14 16:55:00:     at Task.execute (/Users/chachen/Downloads/files/node_modules/node-cron/src/task.js:17:25)
+2026-04-14 16:55:00:     at ScheduledTask.now (/Users/chachen/Downloads/files/node_modules/node-cron/src/scheduled-task.js:38:33)
+2026-04-14 16:55:00:     at Scheduler.<anonymous> (/Users/chachen/Downloads/files/node_modules/node-cron/src/scheduled-task.js:25:18)
+2026-04-14 16:55:00:     at Scheduler.emit (node:events:514:28)
+2026-04-14 16:55:00:     at Timeout.matchTime [as _onTimeout] (/Users/chachen/Downloads/files/node_modules/node-cron/src/scheduler.js:30:26)
+2026-04-14 16:55:00:     at listOnTimeout (node:internal/timers:573:17) {
+2026-04-14 16:55:00:   errno: -2,
+2026-04-14 16:55:00:   code: 'ENOENT',
+2026-04-14 16:55:00:   syscall: 'open',
+2026-04-14 16:55:00:   path: '/Users/chachen/Downloads/files/config.json'
+2026-04-14 16:55:00: }
