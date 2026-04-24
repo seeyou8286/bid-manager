@@ -146,7 +146,7 @@ app.post("/api/prices/fetch", auth, (req, res) => {
   exec(`node ${path.join(__dirname, "price-monitor.js")} --once`, (error) => {
     if (error) return res.status(500).json({ error: "触发失败" });
   });
-  res.json({ success: true, message: "已触发抓取，15秒后刷新查看结果" });
+  res.json({ success: true, message: "已触发单次抓取，建议15秒后刷新查看结果" });
 });
 
 // 访问根路径重定向到 /manager

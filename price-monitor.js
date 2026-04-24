@@ -118,10 +118,35 @@ async function fetchPrices() {
   }
 }
 
-// 每15分钟抓取一次
-cron.schedule("*/15 * * * *", fetchPrices);
+function isOnceMode(argv) {
+  return Array.isArray(argv) && argv.includes("--once");
+}
 
-// 启动时立即抓取一次
-fetchPrices();
+function startMonitor(options = {}) {
+  const argv = options.argv || process.argv;
+  const scheduleFn = options.scheduleFn || cron.schedule;
+  const fetchFn = options.fetchFn || fetchPrices;
 
-console.log("价格监控已启动，每15分钟抓取一次竞价数据");
+  if (isOnceMode(argv)) {
+    console.log("价格监控单次抓取模式已启动");
+    return fetchFn();
+  }
+
+  // 每15分钟抓取一次
+  scheduleFn("*/15 * * * *", fetchFn);
+
+  // 启动时立即抓取一次
+  fetchFn();
+
+  console.log("价格监控已启动，每15分钟抓取一次竞价数据");
+  return null;
+}
+
+if (require.main === module) {
+  startMonitor();
+}
+
+module.exports = {
+  isOnceMode,
+  startMonitor,
+};
