@@ -14,6 +14,48 @@ function loadConfig() {
 
 let cronJob = null;
 
+function resolveRange(schedule, day, hour) {
+  const sch = schedule || {};
+  if (day === 0) {
+    if (hour === 14) return sch.sunday?.h14 || 0;
+    if (hour === 16) return sch.sunday?.h16 || 0;
+    if (hour === 17) return sch.sunday?.h17 || 0;
+    if (hour === 19) return sch.sunday?.h19 || 0;
+    if (hour === 20) return sch.sunday?.h20 || 0;
+    return 0;
+  }
+
+  if (hour === 14) return sch.weekday?.h14 || 0;
+  if (hour === 17) return sch.weekday?.h17 || 0;
+  if (hour === 19) return sch.weekday?.h19 || 0;
+  if (hour === 20) return sch.weekday?.h20 || 0;
+  if (hour === 21) return sch.weekday?.h21 || 0;
+  return 0;
+}
+
+function computeBidPrices(price, config, hour) {
+  if (!price || Number.isNaN(parseFloat(price.meituan3)) || Number.isNaN(parseFloat(price.dazhong3))) {
+    throw new Error("invalid price data");
+  }
+
+  let meituanPrice = "" + (parseFloat(price.meituan3) + 0.11);
+  let dazhongPrice = "" + (parseFloat(price.dazhong3) + 0.11);
+
+  if (hour >= 14) {
+    dazhongPrice = config.lowestPrice;
+    if (Number(meituanPrice) >= Number(config.mtBidThreshold || 4)) {
+      meituanPrice = config.mtFixPrice;
+    }
+  } else {
+    meituanPrice = config.lowestPrice;
+    if (Number(dazhongPrice) > Number(config.dzBidThreshold || 5)) {
+      dazhongPrice = config.dzFixPrice;
+    }
+  }
+
+  return { meituanPrice, dazhongPrice };
+}
+
 function startCron() {
   const config = loadConfig();
   if (cronJob) {
@@ -25,14 +67,6 @@ function startCron() {
   console.log("Cron started:", config.cronSchedule);
 }
 
-startCron();
-
-// 监听配置文件变化，自动重载
-fs.watch(CONFIG_PATH, () => {
-  console.log("config.json changed, reloading cron...");
-  setTimeout(() => startCron(), 200);
-});
-
 async function startBid() {
   const config = loadConfig();
   let ts = Date.now();
@@ -43,24 +77,7 @@ async function startBid() {
   let month = date_ob.getMonth();
   console.log("Month:" + month + ", date:" + date_ob + ", day is " + day);
 
-  const sch = config.schedule;
-
-  if (day == 0) {
-    console.log("It's Sunday");
-    if (hours == 14) range = sch.sunday.h14 || 0;
-    else if (hours == 16) range = sch.sunday.h16 || 0;
-    else if (hours == 17) range = sch.sunday.h17 || 0;
-    else if (hours == 19) range = sch.sunday.h19 || 0;
-    else if (hours == 20) range = sch.sunday.h20 || 0;
-    else range = 0;
-  } else {
-    if (hours == 14) range = sch.weekday.h14 || 0;
-    else if (hours == 17) range = sch.weekday.h17 || 0;
-    else if (hours == 19) range = sch.weekday.h19 || 0;
-    else if (hours == 20) range = sch.weekday.h20 || 0;
-    else if (hours == 21) range = sch.weekday.h21 || 0;
-    else range = 0;
-  }
+  range = resolveRange(config.schedule, day, hours);
 
   let budget = range * 100;
 
@@ -179,21 +196,8 @@ async function changeBudget(budget, config) {
 
 async function bidPrice(price, config) {
   let formdata = new FormData();
-  let meituanPrice = "" + (parseFloat(price.meituan3) + 0.11);
-  let dazhongPrice = "" + (parseFloat(price.dazhong3) + 0.11);
-
   let hours = new Date(Date.now()).getHours();
-  if (hours >= 14) {
-    dazhongPrice = config.lowestPrice;
-    if (Number(meituanPrice) >= Number(config.mtBidThreshold || 4)) {
-      meituanPrice = config.mtFixPrice;
-    }
-  } else {
-    meituanPrice = config.lowestPrice;
-    if (Number(dazhongPrice) > Number(config.dzBidThreshold || 5)) {
-      dazhongPrice = config.dzFixPrice;
-    }
-  }
+  const { meituanPrice, dazhongPrice } = computeBidPrices(price, config, hours);
 
   formdata.append("launchId", config.launchId);
   formdata.append("targetId", config.targetId);
@@ -317,3 +321,18 @@ function getTime() {
     date_ob.getSeconds()
   );
 }
+
+if (require.main === module) {
+  startCron();
+
+  // 监听配置文件变化，自动重载
+  fs.watch(CONFIG_PATH, () => {
+    console.log("config.json changed, reloading cron...");
+    setTimeout(() => startCron(), 200);
+  });
+}
+
+module.exports = {
+  resolveRange,
+  computeBidPrices,
+};
