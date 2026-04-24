@@ -19,5 +19,14 @@ module.exports = {
       error_file: "./logs/server-error.log",
       out_file: "./logs/server-out.log",
     },
+    {
+      name: "price-monitor",
+      script: "./price-monitor.js",
+      watch: false,
+      restart_delay: 5000,
+      log_date_format: "YYYY-MM-DD HH:mm:ss",
+      error_file: "./logs/monitor-error.log",
+      out_file: "./logs/monitor-out.log",
+    },
   ],
 };

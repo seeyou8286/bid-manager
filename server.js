@@ -10,6 +10,8 @@ const CONFIG_PATH = path.join(__dirname, "config.json");
 // 简单密码保护，修改为你自己的密码
 const ADMIN_PASSWORD = "admin";
 
+const PRICES_PATH = path.join(__dirname, "prices.json");
+
 app.use(express.json());
 app.use("/manager", express.static(path.join(__dirname, "web/dist")));
 
@@ -125,12 +127,38 @@ app.get("/api/pm2/logs", auth, (req, res) => {
   });
 });
 
+// 获取价格历史记录
+app.get("/api/prices", auth, (req, res) => {
+  try {
+    if (!fs.existsSync(PRICES_PATH)) {
+      return res.json({ success: true, data: [] });
+    }
+    const data = JSON.parse(fs.readFileSync(PRICES_PATH, "utf-8"));
+    const limit = parseInt(req.query.limit) || 50;
+    res.json({ success: true, data: data.slice(0, limit) });
+  } catch (e) {
+    res.status(500).json({ error: "读取价格数据失败: " + e.message });
+  }
+});
+
+// 立即触发一次抓取
+app.post("/api/prices/fetch", auth, (req, res) => {
+  exec(`node ${path.join(__dirname, "price-monitor.js")} --once`, (error) => {
+    if (error) return res.status(500).json({ error: "触发失败" });
+  });
+  res.json({ success: true, message: "已触发抓取，15秒后刷新查看结果" });
+});
+
 // 访问根路径重定向到 /manager
 app.get("/", (req, res) => {
   res.redirect("/manager");
 });
 
 // /manager 下所有路由返回前端页面
+app.get("/manager/prices", (req, res) => {
+  res.sendFile(path.join(__dirname, "web/dist/prices.html"));
+});
+
 app.get("/manager*", (req, res) => {
   res.sendFile(path.join(__dirname, "web/dist/index.html"));
 });

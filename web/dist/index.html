@@ -510,10 +510,15 @@ function App() {
             <div className="header-title">出价管理控制台</div>
             <div className="header-sub">桃园广告自动出价系统</div>
           </div>
-          <button className="btn" style={{fontSize:12, padding:'6px 12px'}}
-            onClick={() => { localStorage.removeItem('admin_token'); setAuthed(false); }}>
-            退出
-          </button>
+          <div style={{display:'flex', gap:8}}>
+            <a href="/manager/prices" className="btn" style={{fontSize:12, padding:'6px 12px', textDecoration:'none'}}>
+              竞价监控
+            </a>
+            <button className="btn" style={{fontSize:12, padding:'6px 12px'}}
+              onClick={() => { localStorage.removeItem('admin_token'); setAuthed(false); }}>
+              退出
+            </button>
+          </div>
         </div>
         <PM2Card onLog={addLog} />
         {logs && <LogPanel logs={logs} />}
